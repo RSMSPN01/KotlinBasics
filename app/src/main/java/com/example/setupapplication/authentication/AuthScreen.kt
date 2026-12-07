@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 //so we need an activity not a context and this function helps to find the current activity.
 fun Context.findActivity(): Activity? {
@@ -37,6 +38,7 @@ fun Context.findActivity(): Activity? {
 
 @Composable
 fun AuthScreen(viewModel: AuthViewModel) {
+    val profileViewModel: UserProfileViewModel = viewModel()
     val authState by viewModel.authState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -102,7 +104,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
         }
 
         if (authState.isAuthenticated) {
-            Text("Phone number verified successfully!")
+            UserProfileScreen(profileViewModel)
         }
 
         Spacer(modifier = Modifier.weight(1f))

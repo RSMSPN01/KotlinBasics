@@ -18,6 +18,19 @@ class AuthViewModel : ViewModel() {
     private val phoneAuthManager = PhoneAuthManager(
         FirebaseAuth.getInstance()
     )
+
+    // This is to check that whether the user is already logged in or not
+    // This is a listener that we will use here
+    val currentUser = FirebaseAuth.getInstance().currentUser
+//    FirebaseAuth.addAuthStateListener { auth ->
+//        val user = auth.currentUser
+//
+//        if (user != null) {
+//            // User is signed in
+//        } else {
+//            // User is signed out
+//        }
+//    }
     fun updatePhoneNumber(newPhoneNumber: String) {
         // we will use copy instead of creating the whole new object that will help to retain the data.
         _authState.value = _authState.value.copy(
