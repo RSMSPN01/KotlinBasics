@@ -12,6 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -22,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun UserProfileScreen(
     viewModel: UserProfileViewModel = viewModel()
 ) {
+    val viewModel: UserProfileViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Load the profile when this screen first enters composition.
@@ -72,8 +76,23 @@ fun UserProfileScreen(
                 viewModel.createNewUser()
             }
         ) {
-            if(uiState.isLoading) CircularProgressIndicator()
+            if (uiState.isLoading) CircularProgressIndicator()
             Text("Update Profile")
+        }
+        Spacer(Modifier.height(16.dp))
+
+        var showBookings by remember { mutableStateOf(false) }
+
+        if (showBookings) {
+            BookingScreenUi(viewModel)
+        } else {
+            Button(
+                onClick = {
+                    showBookings = true
+                }
+            ) {
+                Text(text = "Show Bookings")
+            }
         }
     }
 }

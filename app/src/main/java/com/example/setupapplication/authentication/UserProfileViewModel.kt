@@ -100,7 +100,7 @@ class UserProfileViewModel : ViewModel() {
         val documentRef = db.collection("users")
             .document(currentUserUid)
         documentRef.set(newUserProfile, SetOptions.merge())
-            .addOnSuccessListener { document ->
+            .addOnSuccessListener {
                 _uiState.value = UserProfileUiState(
                     isLoading = false,
                     profile = newUserProfile
@@ -113,5 +113,65 @@ class UserProfileViewModel : ViewModel() {
                 )
             }
 
+    }
+
+    // Data class to store the details of the tickets
+    data class Booking(
+        val bookingId: String = "",
+        val userId: String = "",
+        val busName: String = "",
+        val busNumber: String = "",
+        val source: String = "",
+        val destination: String = "",
+        val journeyDate: String = "",
+        val status: String = ""
+    )
+
+    data class BookingUiState(
+        val isLoading: Boolean = false,
+        val bookings: List<Booking> = emptyList(),
+        val error: String? = null
+    )
+
+    private val _bookingUiState = MutableStateFlow(BookingUiState())
+    val bookingUiState: StateFlow<BookingUiState> = _bookingUiState.asStateFlow()
+
+    //This function helps in getting multiple queries at one time i.e. multiple bus bookings for currently logged-in user
+    fun loadUserBookings() {
+        val currentUserUid = auth.currentUser?.uid
+        if (currentUserUid == null) {
+            _bookingUiState.value = BookingUiState(
+                error = "No authenticated user found"
+            )
+            return
+        }
+
+        _bookingUiState.value = BookingUiState(
+            isLoading = true
+        )
+
+        db.collection("bookings")
+            .whereEqualTo("userId", currentUserUid)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                // using map here so that it will traverse on the snapshot
+                val allBookings = snapshot.documents.map { document ->
+                    Booking(
+                        bookingId = document.id,
+                        userId = document.getString("userId") ?: "",
+                        busName = document.getString("busName") ?: ""
+                    )
+                }
+                _bookingUiState.value = BookingUiState(
+                    bookings = allBookings,
+                    isLoading = false
+                )
+            }
+            .addOnFailureListener { exception ->
+                _bookingUiState.value = BookingUiState(
+                    error = exception.message ?: "Failed to load bookings",
+                    isLoading = false
+                )
+            }
     }
 }
