@@ -1,9 +1,11 @@
 package com.example.setupapplication.authentication
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -195,7 +197,10 @@ class UserProfileViewModel : ViewModel() {
 //        loadUserBookings() // calling to get the data for the very first time.
 // This will store the bookingListener and when not in need it will stop that.
         bookingListener = db.collection("bookings")
+            // Now in here we are using double indexing here first we are filtering and then sorting
+            // so for this kind of thing we have to create manual indexing.
             .whereEqualTo("userId", currentUserUid)
+            .orderBy("busName", Query.Direction.ASCENDING)
             //both snapshot and error can be nullable so handle that
             .addSnapshotListener { snapshot, error ->
 
@@ -204,6 +209,7 @@ class UserProfileViewModel : ViewModel() {
                         error = error.message ?: "Failed to load bookings"
                     )
                     // Exit the current callback because an error occurred.
+                    Log.e("FirestoreIndex", "Query failed", error)
                     return@addSnapshotListener
                 }
 
