@@ -25,7 +25,7 @@ fun BookingScreenUi(viewModel: UserProfileViewModel) {
     val uiState by viewModel.bookingUiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        viewModel.loadUserBookings()
+        viewModel.observeUserBookings()
     }
 
     Column(

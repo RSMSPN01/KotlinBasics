@@ -3,6 +3,7 @@ package com.example.setupapplication.authentication
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,8 @@ class UserProfileViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(UserProfileUiState())
     val uiState: StateFlow<UserProfileUiState> = _uiState.asStateFlow()
+
+    private var bookingListener: ListenerRegistration? = null
 
     fun loadUserProfile() {
 
@@ -153,6 +156,7 @@ class UserProfileViewModel : ViewModel() {
         db.collection("bookings")
             .whereEqualTo("userId", currentUserUid)
             .get()
+            // this will only fetch a snapshot of the data once instead of changing the data in real time
             .addOnSuccessListener { snapshot ->
                 // using map here so that it will traverse on the snapshot
                 val allBookings = snapshot.documents.map { document ->
@@ -174,4 +178,62 @@ class UserProfileViewModel : ViewModel() {
                 )
             }
     }
+
+    // To live update the booking in the real time we use snapshot listener instead of just using get()
+    fun observeUserBookings() {
+        val currentUserUid = auth.currentUser?.uid
+        if (currentUserUid == null) {
+            _bookingUiState.value = BookingUiState(
+                error = "No authenticated user found"
+            )
+            return
+        }
+
+        _bookingUiState.value = BookingUiState(
+            isLoading = true
+        )
+//        loadUserBookings() // calling to get the data for the very first time.
+// This will store the bookingListener and when not in need it will stop that.
+        bookingListener = db.collection("bookings")
+            .whereEqualTo("userId", currentUserUid)
+            //both snapshot and error can be nullable so handle that
+            .addSnapshotListener { snapshot, error ->
+
+                if (error != null) {
+                    _bookingUiState.value = BookingUiState(
+                        error = error.message ?: "Failed to load bookings"
+                    )
+                    // Exit the current callback because an error occurred.
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null) {
+                    val allBookings = snapshot.documents.map { document ->
+                        Booking(
+                            bookingId = document.id,
+                            userId = document.getString("userId") ?: "",
+                            busName = document.getString("busName") ?: ""
+                        )
+                    }
+                    _bookingUiState.value = BookingUiState(
+                        bookings = allBookings,
+                        isLoading = false
+                    )
+                }
+            }
+    }
+    fun stopObservingBookings() {
+        bookingListener?.remove()
+        bookingListener = null
+    }
+    // so just like activity has its own lifecycle oncreate and on stop similarly viewmodel also have its own lifecycle
+    // when viewmodel created and getting cleared so we simply override this oncleared function so when the user clears it
+    // then it should also stop all the unnecessary work too
+
+    // And similarly each compose screen has its own lifecycle.
+    override fun onCleared() {
+        stopObservingBookings()
+        super.onCleared()
+    }
+
 }

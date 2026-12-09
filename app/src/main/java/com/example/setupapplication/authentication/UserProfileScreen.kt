@@ -10,6 +10,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,12 +26,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun UserProfileScreen(
     viewModel: UserProfileViewModel = viewModel()
 ) {
-    val viewModel: UserProfileViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Load the profile when this screen first enters composition.
-    LaunchedEffect(viewModel) {
-        viewModel.loadUserProfile()
+    //It will only launch the viewmodel once
+//    LaunchedEffect(viewModel) {
+//        viewModel.loadUserProfile()
+//    }
+    // Instead we need something that keep tracks when the composition is created and stopped
+    DisposableEffect(viewModel) {
+        viewModel.observeUserBookings()
+        onDispose {
+            viewModel.stopObservingBookings()
+        }
     }
 
     Column(
